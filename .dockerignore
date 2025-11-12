@@ -1,0 +1,12 @@
+node_modules
+npm-debug.log
+yarn-error.log
+.env
+coverage
+dist
+tmp
+.DS_Store
+uploads/*
+!uploads/.gitkeep
+tests/functional/__snapshots__
+
