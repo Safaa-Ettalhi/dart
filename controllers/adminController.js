@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Group = require('../models/Group');
 const User = require('../models/User');
 const Contribution = require('../models/Contribution');
@@ -81,9 +82,14 @@ exports.getAllGroups = async (req, res) => {
 // Détails d'un groupe
 exports.getGroupDetails = async (req, res) => {
     try {
+        // Vérifier que l'ID est un ObjectId valide (évite les erreurs si "available" est passé comme ID)
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ message: 'ID de groupe invalide' });
+        }
+        
         const group = await Group.findById(req.params.id)
-            .populate('owner', 'name email score')
-            .populate('members', 'name email score');
+            .populate('owner', 'name email score darnaUserId')
+            .populate('members', 'name email score darnaUserId');
 
         if (!group) return res.status(404).json({ message: 'Groupe introuvable' });
 

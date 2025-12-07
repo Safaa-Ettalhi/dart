@@ -8,7 +8,10 @@ exports.createTicket = async (req, res) => {
             subject: req.body.subject,
             description: req.body.description,
         });
-        res.json({ message: 'Ticket créé', ticket });
+        const populatedTicket = await Ticket.findById(ticket._id)
+            .populate('user', 'name email')
+            .populate('group', 'name');
+        res.json({ message: 'Ticket créé', ticket: populatedTicket });
     } catch (err) {
         res.status(500).json({ message: err.message });
     }
@@ -30,7 +33,10 @@ exports.updateTicketStatus = async (req, res) => {
 
 exports.getUserTickets = async (req, res) => {
     try {
-        const tickets = await Ticket.find({ user: req.user._id });
+        const tickets = await Ticket.find({ user: req.user._id })
+            .populate('group', 'name')
+            .populate('assignedTo', 'name email')
+            .sort({ createdAt: -1 });
         res.json({ tickets });
     } catch (err) {
         res.status(500).json({ message: err.message });
@@ -39,9 +45,21 @@ exports.getUserTickets = async (req, res) => {
 
 exports.getTicketById = async (req, res) => {
     try {
-        const ticket = await Ticket.findById(req.params.id);
+        const ticket = await Ticket.findById(req.params.id).populate('user', 'name email').populate('group', 'name');
         if (!ticket) return res.status(404).json({ message: 'Ticket non trouvé' });
         res.json({ ticket });
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+};
+
+exports.getGroupTickets = async (req, res) => {
+    try {
+        const tickets = await Ticket.find({ group: req.params.groupId })
+            .populate('user', 'name email')
+            .populate('assignedTo', 'name email')
+            .sort({ createdAt: -1 });
+        res.json({ tickets });
     } catch (err) {
         res.status(500).json({ message: err.message });
     }

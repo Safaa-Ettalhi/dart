@@ -75,3 +75,22 @@ exports.getGroups = async (req, res) => {
         res.status(500).json({ message: err.message });
     }
 };
+
+// Récupérer tous les groupes disponibles (pour rejoindre)
+exports.getAllAvailableGroups = async (req, res) => {
+    try {
+        const userId = req.user._id;
+        
+        // Récupérer tous les groupes, en excluant ceux où l'utilisateur est déjà membre
+        const groups = await Group.find({ 
+            members: { $ne: userId } // Ne pas inclure les groupes où l'utilisateur est déjà membre
+        })
+        .populate('owner', 'name email')
+        .populate('members', 'name email')
+        .sort({ createdAt: -1 });
+        
+        res.json({ groups });
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+};

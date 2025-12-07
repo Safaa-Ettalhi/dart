@@ -4,6 +4,7 @@ class MockStripe {
     constructor() {
         this.paymentIntentsStore = new Map();
         this.refundsStore = new Map();
+        this.sessionsStore = new Map(); 
     }
 
     get paymentIntents() {
@@ -69,13 +70,91 @@ class MockStripe {
             },
         };
     }
+
+    get checkout() {
+        return {
+            sessions: {
+                create: async (params) => {
+                    const sessionId = `cs_mock_${Date.now()}`;
+                    const successUrl = params.success_url?.replace('{CHECKOUT_SESSION_ID}', sessionId) || `http://localhost:5173/financing/tirelire/${params.metadata?.groupId}?payment=success&session_id=${sessionId}`;
+                    
+                    const metadata = params.metadata || {};
+                    
+                    const session = {
+                        id: sessionId,
+                        url: successUrl, 
+                        payment_status: 'paid', 
+                        payment_intent: `pi_mock_${Date.now()}`,
+                        metadata: metadata, 
+                        success_url: params.success_url,
+                        cancel_url: params.cancel_url,
+                        customer_email: params.customer_email,
+                    };
+                    
+                    this.paymentIntentsStore.set(sessionId, session);
+                    this.sessionsStore.set(sessionId, session);
+                    
+                    console.log('🎭 MockStripe: Session créée:', {
+                        id: sessionId,
+                        payment_status: session.payment_status,
+                        metadata: session.metadata,
+                        hasContributionId: !!session.metadata?.contributionId,
+                        hasUserId: !!session.metadata?.userId,
+                        hasGroupId: !!session.metadata?.groupId,
+                    });
+                    
+                    return session;
+                },
+                retrieve: async (sessionId) => {
+                    let session = this.sessionsStore.get(sessionId) || this.paymentIntentsStore.get(sessionId);
+                    
+                    if (!session) {
+                        console.error(' MockStripe: Session introuvable:', sessionId);
+                        console.log('Sessions disponibles:', Array.from(this.sessionsStore.keys()));
+                        const error = new Error('Session introuvable');
+                        error.type = 'mock_stripe.error';
+                        throw error;
+                    }
+                    
+                    const retrievedSession = {
+                        ...session,
+                        payment_status: 'paid', 
+                        metadata: session.metadata || {},
+                    };
+                    
+                    console.log(' MockStripe: Session récupérée:', {
+                        id: retrievedSession.id,
+                        payment_status: retrievedSession.payment_status,
+                        metadata: retrievedSession.metadata,
+                        hasContributionId: !!retrievedSession.metadata?.contributionId,
+                        hasUserId: !!retrievedSession.metadata?.userId,
+                        hasGroupId: !!retrievedSession.metadata?.groupId,
+                    });
+                    
+                    return retrievedSession;
+                },
+            },
+        };
+    }
+
+    get webhooks() {
+        return {
+            constructEvent: (payload, signature, secret) => {
+               
+                if (typeof payload === 'string') {
+                    return JSON.parse(payload);
+                }
+                return payload;
+            },
+        };
+    }
 }
 
 let stripeInstance;
 if (process.env.STRIPE_SECRET_KEY) {
     stripeInstance = new Stripe(process.env.STRIPE_SECRET_KEY);
 } else {
-    console.warn('⚠️  STRIPE_SECRET_KEY non défini. Utilisation du mode paiement simulé.');
+    console.warn('  STRIPE_SECRET_KEY non défini. Utilisation du mode paiement simulé.');
     stripeInstance = new MockStripe();
 }
 

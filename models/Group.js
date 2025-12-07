@@ -9,6 +9,7 @@ const groupSchema = new mongoose.Schema({
     minScore: { type: Number, default: 0 },
     rotationOrder: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     currentTurn: { type: Number, default: 0 },
+    currentCycle: { type: Number, default: 1 },
     createdAt: { type: Date, default: Date.now },
 });
 

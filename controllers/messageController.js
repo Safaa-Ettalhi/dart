@@ -106,7 +106,7 @@ exports.getMessages = async (req, res) => {
 
     const messages = await Message.find({ group: req.params.groupId })
       .sort({ createdAt: -1 })
-      .populate('user', 'name email score');
+      .populate('user', 'name email score darnaUserId');
 
     const mapped = messages.map((message) => {
       const payload = message.toObject();
